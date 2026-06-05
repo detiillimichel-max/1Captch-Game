@@ -1,6 +1,6 @@
 # CAPTCHA Game – Fases
 
-Um mini-game de captcha com humor meta, feito em HTML/CSS/JS puro. Selecione os itens corretos, ganhe moedas e use a loja para comprar ajudas. A dificuldade aumenta a cada fase.
+Um mini-game de captcha com humor, feito em HTML/CSS/JS puro. Selecione os itens corretos, ganhe moedas e use a loja para comprar ajudas. A dificuldade aumenta a cada fase.
 
 ## 🎮 Jogar agora
 

@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>CAPTCHA Game - Fases</title>
+<style>
+:root{
+  --bg:#0b1220;
+  --bg-soft:#111a2e;
+  --card:#16233b;
+  --card-2:#1d2d4a;
+  --text:#e6eefb;
+  --muted:#8fa3c7;
+  --accent:#38bdf8;
+  --accent-2:#22d3ee;
+  --good:#22c55e;
+  --bad:#ef4444;
+  --warn:#f59e0b;
+  --radius:18px;
+  --shadow:0 10px 30px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  margin:0;
+  font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, "Helvetica Neue", Arial, sans-serif;
+  background: radial-gradient(1200px 800px at 80% -10%, #182544 0%, var(--bg) 50%) fixed;
+  color:var(--text);
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+.top-bar{
+  position:sticky;
+  top:0;
+  z-index:20;
+  background:linear-gradient(180deg, rgba(11,18,32,.95), rgba(11,18,32,.85));
+  backdrop-filter: blur(10px);
+  border-bottom:1px solid rgba(255,255,255,.06);
+}
+.top-inner{
+  max-width:1100px;
+  margin:0 auto;
+  padding:10px 14px 8px;
+  display:grid;
+  grid-template-columns:1fr auto auto;
+  gap:10px;
+  align-items:center;
+}
+.meta{
+  display:flex;
+  gap:14px;
+  align-items:center;
+  flex-wrap:wrap;
+}
+.pill{
+  background:var(--card);
+  border:1px solid rgba(255,255,255,.06);
+  padding:6px 12px;
+  border-radius:999px;
+  font-weight:600;
+  font-size:14px;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  box-shadow:var(--shadow);
+}
+.pill .dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.timer-wrap{
+  grid-column:1/-1;
+  height:8px;
+  background:#0a1324;
+  border-radius:999px;
+  overflow:hidden;
+  border:1px solid rgba(255,255,255,.06);
+  position:relative;
+}
+.timer-bar{
+  height:100%;
+  width:100%;
+  background:linear-gradient(90deg, var(--accent), var(--accent-2));
+  transform-origin:left;
+  transition:width .2s linear;
+}
+.shop-btn{
+  background:var(--card-2);
+  border:1px solid rgba(255,255,255,.08);
+  width:44px;height:44px;
+  border-radius:12px;
+  display:grid;place-items:center;
+  font-size:22px;
+  cursor:pointer;
+  transition:transform .15s, background .15s;
+}
+.shop-btn:active{transform:scale(.95)}
+main{
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  max-width:1100px;
+  margin:0 auto;
+  width:100%;
+  padding:14px;
+  gap:12px;
+  min-height:0;
+}
+.instruction{
+  background:linear-gradient(180deg, var(--card), var(--card-2));
+  border:1px solid rgba(255,255,255,.07);
+  border-radius:var(--radius);
+  padding:14px 16px;
+  box-shadow:var(--shadow);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.instruction .title{
+  font-size:18px;
+  font-weight:700;
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.instruction .target{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  background:#0a1324;
+  border:1px solid rgba(255,255,255,.06);
+  padding:6px 10px;
+  border-radius:12px;
+  font-weight:700;
+}
+.instruction .hint{
+  color:var(--muted);
+  font-size:13px;
+}
+.grid-container{
+  flex:1;
+  min-height:0;
+  display:grid;
+  place-items:center;
+  padding:4px;
+}
+#grid{
+  display:grid;
+  gap:10px;
+  justify-content:center;
+  align-content:center;
+}
+.tile{
+  background:linear-gradient(180deg, var(--card-2), var(--card));
+  border:1px solid rgba(255,255,255,.07);
+  border-radius:16px;
+  display:grid;
+  place-items:center;
+  font-size:clamp(24px, 5vw, 40px);
+  cursor:pointer;
+  user-select:none;
+  position:relative;
+  transition:transform .12s, border-color .12s, background .12s, box-shadow .12s;
+  box-shadow:0 6px 18px rgba(0,0,0,.25);
+  touch-action:manipulation;
+}
+.tile:active{transform:scale(.96)}
+.tile.selected{
+  outline:3px solid var(--accent);
+  outline-offset:-3px;
+  background:linear-gradient(180deg, #0e2a44, #0c2035);
+  box-shadow:0 0 0 4px rgba(56,189,248,.15), 0 8px 24px rgba(0,0,0,.4);
+}
+.tile.correct{
+  outline:3px solid var(--good);
+  outline-offset:-3px;
+}
+.tile.wrong{
+  outline:3px solid var(--bad);
+  outline-offset:-3px;
+  animation:shake .3s;
+}
+.tile.hint-blink{
+  animation:blink 0.8s ease-in-out 3;
+}
+@keyframes blink{
+  0%,100%{box-shadow:0 0 0 0 rgba(56,189,248,0)}
+  50%{box-shadow:0 0 0 8px rgba(56,189,248,.35)}
+}
+@keyframes shake{
+  0%,100%{transform:translateX(0)}
+  25%{transform:translateX(-4px)}
+  75%{transform:translateX(4px)}
+}
+.bottom-actions{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.btn{
+  appearance:none;
+  border-radius:16px;
+  padding:16px 18px;
+  font-weight:800;
+  font-size:16px;
+  cursor:pointer;
+  transition:transform .12s, filter .12s;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+}
+.btn:active{transform:translateY(1px) scale(.98)}
+.btn-primary{
+  background:linear-gradient(180deg, var(--accent), #0ea5e9);
+  color:#00131c;
+  box-shadow:0 10px 24px rgba(14,165,233,.35);
+}
+.btn-secondary{
+  background:var(--card-2);
+  color:var(--text);
+  border:1px solid rgba(255,255,255,.08);
+}
+.overlay{
+  position:fixed;
+  inset:0;
+  background:rgba(3,7,18,.75);
+  backdrop-filter:blur(8px);
+  display:grid;
+  place-items:center;
+  z-index:100;
+  padding:20px;
+}
+.modal{
+  width:min(560px, 92vw);
+  background:linear-gradient(180deg, var(--bg-soft), var(--card));
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:24px;
+  box-shadow:0 30px 80px rgba(0,0,0,.6);
+  padding:22px;
+}
+.modal h2{
+  margin:0 0 8px;
+  font-size:24px;
+}
+.modal p{color:var(--muted); margin:0 0 14px;line-height:1.5}
+.list{
+  display:grid;
+  gap:10px;
+  margin:16px 0;
+}
+.list-item{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  background:#0a1324;
+  border:1px solid rgba(255,255,255,.06);
+  padding:12px;
+  border-radius:14px;
+}
+.list-item .ico{font-size:22px}
+.shop-grid{
+  display:grid;
+  gap:12px;
+  grid-template-columns:repeat(auto-fit, minmax(220px,1fr));
+  margin-top:12px;
+}
+.shop-card{
+  background:#0a1324;
+  border:1px solid rgba(255,255,255,.07);
+  border-radius:16px;
+  padding:14px;
+  display:grid;
+  gap:8px;
+}
+.shop-card h4{margin:0;font-size:16px;display:flex;align-items:center;gap:8px}
+.shop-card .price{color:var(--warn);font-weight:800}
+.shop-card button{
+  margin-top:4px;
+}
+.badge{
+  background:var(--accent);
+  color:#00131c;
+  font-weight:800;
+  font-size:12px;
+  padding:2px 8px;
+  border-radius:999px;
+}
+.stats{
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-top:10px;
+}
+.stat{
+  background:#0a1324;
+  border:1px solid rgba(255,255,255,.06);
+  padding:10px 12px;
+  border-radius:12px;
+  font-weight:700;
+}
+.hidden{display:none !important}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.fade-in{animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.freeze-overlay{
+  position:absolute;
+  inset:0;
+  background:repeating-linear-gradient(-45deg, rgba(56,189,248,.08) 0 12px, transparent 12px 24px);
+  pointer-events:none;
+  border-radius:var(--radius);
+  animation:move 1s linear infinite;
+}
+@keyframes move{to{background-position:48px 0}}
+@media (max-width:480px){
+  .top-inner{padding:8px 10px}
+  .pill{font-size:13px;padding:5px 10px}
+  .instruction{padding:12px}
+  .instruction .title{font-size:16px}
+  .btn{padding:14px 16px;font-size:15px}
+}
+</style>
+</head>
+<body>
+<header class="top-bar">
+  <div class="top-inner">
+    <div class="meta">
+      <div class="pill"><span class="dot"></span> Fase <span id="phaseNum">1</span></div>
+      <div class="pill">★ <span id="coins">0</span></div>
+      <div class="pill" id="scorePill">Pontos <span id="score">0</span></div>
+    </div>
+    <button class="shop-btn" id="openShop" aria-label="Abrir loja">🛒</button>
+    <div class="timer-wrap" aria-hidden="true"><div class="timer-bar" id="timerBar"></div></div>
+  </div>
+</header>
+
+<main>
+  <section class="instruction">
+    <div>
+      <div class="title">Selecione todos os: <span class="target"><span id="targetEmoji" style="font-size:22px">🐶</span><span id="targetName">Cachorro</span></span></div>
+      <div class="hint">Toque para selecionar. Precisa ≥70% de acerto.</div>
+    </div>
+    <div class="badge" id="gridSizeBadge">3×3</div>
+  </section>
+
+  <div class="grid-container" id="gridContainer">
+    <div id="grid" role="grid" aria-label="Captcha grid"></div>
+  </div>
+
+  <div class="bottom-actions">
+    <button class="btn btn-secondary" id="clearBtn">Limpar</button>
+    <button class="btn btn-primary" id="verifyBtn">Verificar ✓</button>
+  </div>
+</main>
+
+<!-- Tutorial -->
+<div class="overlay" id="tutorialOverlay">
+  <div class="modal fade-in">
+    <h2>Bem-vindo ao CAPTCHA Game</h2>
+    <p>Selecione todos os itens pedidos, ganhe pontos e use a loja para comprar ajudas. A dificuldade aumenta a cada fase.</p>
+    <div class="list">
+      <div class="list-item"><span class="ico">🎯</span><div><strong>Selecione os itens</strong><br><span style="color:var(--muted)">Toque nos cards corretos.</span></div></div>
+      <div class="list-item"><span class="ico">⭐</span><div><strong>Ganhe pontos</strong><br><span style="color:var(--muted)">+10 por acerto, -5 por erro.</span></div></div>
+      <div class="list-item"><span class="ico">🛒</span><div><strong>Use a loja</strong><br><span style="color:var(--muted)">Abra quando quiser pelo ícone no topo.</span></div></div>
+    </div>
+    <button class="btn btn-primary" id="startBtn" style="width:100%">Entendi, começar</button>
+  </div>
+</div>
+
+<!-- Shop -->
+<div class="overlay hidden" id="shopOverlay">
+  <div class="modal fade-in">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <h2 style="margin:0">Loja</h2>
+      <button class="shop-btn" id="closeShop" style="width:40px;height:40px;font-size:20px">✕</button>
+    </div>
+    <p>Use suas moedas ★ para comprar poderes. A loja não abre sozinha.</p>
+    <div class="shop-grid" id="shopGrid"></div>
+    <div class="stats">
+      <div class="stat">Moedas: ★ <span id="shopCoins">0</span></div>
+      <div class="stat">Fase: <span id="shopPhase">1</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Game Over -->
+<div class="overlay hidden" id="gameOverOverlay">
+  <div class="modal fade-in" style="text-align:center">
+    <h2>Fim de jogo</h2>
+    <p id="gameOverText">Você foi muito bem!</p>
+    <div class="stats" style="justify-content:center">
+      <div class="stat">Pontos: <span id="finalScore">0</span></div>
+      <div class="stat">Moedas: ★ <span id="finalCoins">0</span></div>
+      <div class="stat">Fase: <span id="finalPhase">1</span></div>
+    </div>
+    <button class="btn btn-primary" id="restartBtn" style="width:100%;margin-top:14px">Reiniciar</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const EMOJIS = [
+    {emoji:'🐶',name:'Cachorro'},
+    {emoji:'🐱',name:'Gato'},
+    {emoji:'🦊',name:'Raposa'},
+    {emoji:'🐻',name:'Urso'},
+    {emoji:'🐼',name:'Panda'},
+    {emoji:'🐯',name:'Tigre'},
+    {emoji:'🦁',name:'Leão'},
+    {emoji:'🐸',name:'Sapo'},
+    {emoji:'🐵',name:'Macaco'},
+    {emoji:'🐔',name:'Galinha'},
+    {emoji:'🐧',name:'Pinguim'},
+    {emoji:'🐢',name:'Tartaruga'},
+    {emoji:'🐙',name:'Polvo'},
+    {emoji:'🦄',name:'Unicórnio'},
+    {emoji:'🐝',name:'Abelha'},
+    {emoji:'🦋',name:'Borboleta'},
+    {emoji:'🍎',name:'Maçã'},
+    {emoji:'🍌',name:'Banana'},
+    {emoji:'🍇',name:'Uva'},
+    {emoji:'🍓',name:'Morango'},
+    {emoji:'🥑',name:'Abacate'},
+    {emoji:'🚗',name:'Carro'},
+    {emoji:'✈️',name:'Avião'},
+    {emoji:'🚀',name:'Foguete'},
+    {emoji:'⚽',name:'Bola'}
+  ];
+
+  const SHOP_ITEMS = [
+    {id:'hint', name:'Dica Piscando', desc:'Pisca os itens corretos por 2s', price:100, icon:'💡'},
+    {id:'time', name:'Tempo +5s', desc:'Adiciona 5 segundos', price:80, icon:'⏱️'},
+    {id:'freeze', name:'Congelar 3s', desc:'Pausa o timer por 3s', price:120, icon:'❄️'},
+    {id:'reveal', name:'Revelar 1', desc:'Seleciona 1 correto automaticamente', price:150, icon:'✨'}
+  ];
+
+  const state = {
+    phase:1,
+    gridSize:3,
+    coins:0,
+    score:0,
+    target:null,
+    gridData:[],
+    selected:new Set(),
+    timeTotal:0,
+    timeLeft:0,
+    timerId:null,
+    frozen:0,
+    playing:false
+  };
+
+  const el = {
+    phaseNum: document.getElementById('phaseNum'),
+    coins: document.getElementById('coins'),
+    score: document.getElementById('score'),
+    timerBar: document.getElementById('timerBar'),
+    targetEmoji: document.getElementById('targetEmoji'),
+    targetName: document.getElementById('targetName'),
+    grid: document.getElementById('grid'),
+    gridContainer: document.getElementById('gridContainer'),
+    gridSizeBadge: document.getElementById('gridSizeBadge'),
+    verifyBtn: document.getElementById('verifyBtn'),
+    clearBtn: document.getElementById('clearBtn'),
+    tutorialOverlay: document.getElementById('tutorialOverlay'),
+    startBtn: document.getElementById('startBtn'),
+    shopOverlay: document.getElementById('shopOverlay'),
+    openShop: document.getElementById('openShop'),
+    closeShop: document.getElementById('closeShop'),
+    shopGrid: document.getElementById('shopGrid'),
+    shopCoins: document.getElementById('shopCoins'),
+    shopPhase: document.getElementById('shopPhase'),
+    gameOverOverlay: document.getElementById('gameOverOverlay'),
+    finalScore: document.getElementById('finalScore'),
+    finalCoins: document.getElementById('finalCoins'),
+    finalPhase: document.getElementById('finalPhase'),
+    restartBtn: document.getElementById('restartBtn'),
+    gameOverText: document.getElementById('gameOverText')
+  };
+    function shuffle(a){
+    for(let i=a.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [a[i],a[j]]=[a[j],a[i]];
+    }
+    return a;
+  }
+
+  function pickTarget(){
+    return EMOJIS[Math.floor(Math.random()*EMOJIS.length)];
+  }
+
+  function buildGrid(){
+    const size = state.gridSize;
+    const total = size*size;
+    const target = pickTarget();
+    state.target = target;
+    el.targetEmoji.textContent = target.emoji;
+    el.targetName.textContent = target.name;
+    el.gridSizeBadge.textContent = `${size}×${size}`;
+
+    // ensure 20-50% targets
+    const minCount = Math.max(1, Math.floor(total*0.2));
+    const maxCount = Math.max(minCount+1, Math.floor(total*0.5));
+    const targetCount = minCount + Math.floor(Math.random()*(maxCount-minCount+1));
+
+    const pool = EMOJIS.filter(e=>e.emoji!==target.emoji);
+    const items = [];
+    for(let i=0;i<targetCount;i++) items.push(target);
+    while(items.length<total){
+      items.push(pool[Math.floor(Math.random()*pool.length)]);
+    }
+    shuffle(items);
+    state.gridData = items;
+    state.selected.clear();
+
+    // render grid
+    el.grid.innerHTML='';
+    el.grid.style.gridTemplateColumns = `repeat(${size}, minmax(0,1fr))`;
+
+    // compute tile size to fit
+    const containerRect = el.gridContainer.getBoundingClientRect();
+    const availableH = containerRect.height - 20;
+    const availableW = containerRect.width - 20;
+    const maxTile = Math.min(availableW/size, availableH/size, 110);
+    const tileSize = Math.max(48, Math.floor(maxTile - 10));
+
+    items.forEach((item, idx)=>{
+      const btn = document.createElement('button');
+      btn.className='tile';
+      btn.style.width = tileSize+'px';
+      btn.style.height = tileSize+'px';
+      btn.setAttribute('role','gridcell');
+      btn.setAttribute('aria-label', item.name);
+      btn.textContent = item.emoji;
+      btn.dataset.idx = idx;
+      btn.dataset.emoji = item.emoji;
+      btn.addEventListener('click', ()=>toggleSelect(idx, btn));
+      el.grid.appendChild(btn);
+    });
+  }
+
+  function toggleSelect(idx, btn){
+    if(!state.playing) return;
+    if(state.selected.has(idx)){
+      state.selected.delete(idx);
+      btn.classList.remove('selected');
+    }else{
+      state.selected.add(idx);
+      btn.classList.add('selected');
+    }
+  }
+
+  function startTimer(){
+    clearInterval(state.timerId);
+    state.timeTotal = 15 + state.gridSize*2;
+    state.timeLeft = state.timeTotal;
+    updateTimerBar();
+    state.timerId = setInterval(()=>{
+      if(state.frozen>0){
+        state.frozen--;
+        return;
+      }
+      state.timeLeft -= 0.1;
+      if(state.timeLeft<=0){
+        state.timeLeft=0;
+        updateTimerBar();
+        endPhase(false);
+      }else{
+        updateTimerBar();
+      }
+    },100);
+  }
+
+  function updateTimerBar(){
+    const pct = Math.max(0, state.timeLeft/state.timeTotal);
+    el.timerBar.style.width = (pct*100)+'%';
+    el.timerBar.style.background = pct<0.3? 'linear-gradient(90deg, var(--bad), #f97316)' : 'linear-gradient(90deg, var(--accent), var(--accent-2))';
+  }
+
+  function updateHUD(){
+    el.phaseNum.textContent = state.phase;
+    el.coins.textContent = state.coins;
+    el.score.textContent = state.score;
+  }
+
+  function startPhase(){
+    state.playing = true;
+    buildGrid();
+    startTimer();
+    updateHUD();
+  }
+
+  function clearSelection(){
+    state.selected.clear();
+    document.querySelectorAll('.tile.selected').forEach(t=>t.classList.remove('selected'));
+  }
+
+  function verify(){
+    if(!state.playing) return;
+    const tiles = [...document.querySelectorAll('.tile')];
+    let correct = 0, wrong = 0, totalTarget = 0;
+    tiles.forEach((btn, idx)=>{
+      const isTarget = btn.dataset.emoji === state.target.emoji;
+      if(isTarget) totalTarget++;
+      const isSelected = state.selected.has(idx);
+      if(isTarget && isSelected){
+        correct++;
+        btn.classList.add('correct');
+      }else if(!isTarget && isSelected){
+        wrong++;
+        btn.classList.add('wrong');
+      }
+    });
+    const accuracy = totalTarget>0? correct/totalTarget : 0;
+    const points = correct*10 - wrong*5;
+    state.score += Math.max(0, points);
+    state.coins += Math.max(0, correct*5);
+
+    state.playing = false;
+    clearInterval(state.timerId);
+
+    setTimeout(()=>{
+      if(accuracy>=0.7){
+        // next phase
+        state.phase++;
+        state.gridSize = Math.min(6, 2 + Math.floor(state.phase/1.5));
+        startPhase();
+      }else{
+        endPhase(true);
+      }
+    }, 900);
+  }
+
+  function endPhase(manual){
+    state.playing = false;
+    clearInterval(state.timerId);
+    el.finalScore.textContent = state.score;
+    el.finalCoins.textContent = state.coins;
+    el.finalPhase.textContent = state.phase;
+    el.gameOverText.textContent = manual? 'Precisão abaixo de 70%. Tente novamente!' : 'Tempo esgotado!';
+    el.gameOverOverlay.classList.remove('hidden');
+  }
+
+  function openShop(){
+    el.shopCoins.textContent = state.coins;
+    el.shopPhase.textContent = state.phase;
+    el.shopGrid.innerHTML='';
+    SHOP_ITEMS.forEach(item=>{
+      const card = document.createElement('div');
+      card.className='shop-card';
+      card.innerHTML = `
+        <h4>${item.icon} ${item.name}</h4>
+        <div style="color:var(--muted);font-size:13px">${item.desc}</div>
+        <div class="price">★ ${item.price}</div>
+        <button class="btn btn-secondary" data-id="${item.id}">Comprar</button>
+      `;
+      card.querySelector('button').addEventListener('click',()=>buyItem(item));
+      el.shopGrid.appendChild(card);
+    });
+    el.shopOverlay.classList.remove('hidden');
+  }
+
+  function closeShop(){
+    el.shopOverlay.classList.add('hidden');
+  }
+
+  function buyItem(item){
+    if(state.coins < item.price){
+      alert('Moedas insuficientes!');
+      return;
+    }
+    state.coins -= item.price;
+    updateHUD();
+    el.shopCoins.textContent = state.coins;
+
+    // apply effect
+    if(item.id==='hint'){
+      document.querySelectorAll('.tile').forEach(btn=>{
+        if(btn.dataset.emoji===state.target.emoji){
+          btn.classList.add('hint-blink');
+          setTimeout(()=>btn.classList.remove('hint-blink'), 2400);
+        }
+      });
+    }else if(item.id==='time'){
+      state.timeLeft += 5;
+    }else if(item.id==='freeze'){
+      state.frozen = 30; // 3s
+      const overlay = document.createElement('div');
+      overlay.className='freeze-overlay';
+      el.gridContainer.appendChild(overlay);
+      setTimeout(()=>overlay.remove(), 3000);
+    }else if(item.id==='reveal'){
+      const tiles = [...document.querySelectorAll('.tile')];
+      const targetTiles = tiles.filter(t=>t.dataset.emoji===state.target.emoji &&!t.classList.contains('selected'));
+      if(targetTiles.length>0){
+        const pick = targetTiles[0];
+        pick.click();
+      }
+    }
+    closeShop();
+  }
+
+  function restart(){
+    state.phase = 1;
+    state.gridSize = 3;
+    state.coins = 0;
+    state.score = 0;
+    state.selected.clear();
+    el.gameOverOverlay.classList.add('hidden');
+    startPhase();
+  }
+
+  // events
+  el.verifyBtn.addEventListener('click', verify);
+  el.clearBtn.addEventListener('click', clearSelection);
+  el.startBtn.addEventListener('click', ()=>{
+    el.tutorialOverlay.classList.add('hidden');
+    startPhase();
+  });
+  el.openShop.addEventListener('click', openShop);
+  el.closeShop.addEventListener('click', closeShop);
+  el.restartBtn.addEventListener('click', restart);
+
+  // resize handler
+  let resizeTO;
+  window.addEventListener('resize', ()=>{
+    clearTimeout(resizeTO);
+    resizeTO = setTimeout(()=>{
+      if(state.playing) buildGrid();
+    }, 200);
+  });
+
+  // init HUD
+  updateHUD();
+})();
+</script>
+</body>
+</html>
